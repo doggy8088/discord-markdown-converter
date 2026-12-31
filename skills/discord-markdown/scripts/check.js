@@ -24,16 +24,16 @@ const QUOTE_PREFIX_RE = /^ *(?:>\s*)+/;
 const LIST_RE = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
 const BLOCK_RE = /^ {0,3}(?:#{1,6}(?:\s|$)|>)/;
 
-/* 單行檢查：re 對該行（已遮蔽行內程式碼）測試 */
+/* 單行檢查預設遮蔽行內程式碼。只看行首標記的規則用原文，避免把遮蔽用的空白當成縮排或分隔。 */
 const LINE_CHECKS = [
   { id: "image", re: /!\[[^\]]*\]/, msg: "圖片語法 ![alt](url)、![alt][ref]、![ref] 不會顯示；改貼圖片網址或上傳附件" },
   { id: "task-list", re: /^ *(?:>\s*)*(?:[-*+]|\d{1,9}[.)])\s+\[[ xX]\]/, msg: "任務清單 - [ ] 不支援（引用內亦同）；改用一般清單" },
   { id: "footnote", re: /\[\^[^\]]+\]/, msg: "註腳 [^n] 不支援；改為行內說明或括號" },
   { id: "nested-quote", re: /^ *>\s*>(?!>)/, msg: "巢狀引用 > > / >> 不支援；改為單層 > 或 >>>" },
   { id: "definition-list", re: /^ {0,3}:\s+\S/, msg: "定義清單（: 開頭的定義行）不支援；改為「**詞**：說明」" },
-  { id: "plus-list", re: /^ *(?:>\s*)*\+\s+\S/, msg: "Discord 清單標記只支援 - 與 *；+ 會原樣顯示" },
-  { id: "paren-ordered", re: /^ *(?:>\s*)*\d{1,9}\)\s+\S/, msg: "編號清單只支援 1. 形式；1) 會原樣顯示" },
-  { id: "indented-heading", re: /^ +#{1,6}\s/, msg: "標題的 # 必須在行首，不可縮排" },
+  { id: "plus-list", raw: true, re: /^ *(?:>\s*)*\+(?:\s|$)/, msg: "Discord 清單標記只支援 - 與 *；+ 會原樣顯示" },
+  { id: "paren-ordered", raw: true, re: /^ *(?:>\s*)*\d{1,9}\)(?:\s|$)/, msg: "編號清單只支援 1. 形式；1) 會原樣顯示" },
+  { id: "indented-heading", raw: true, re: /^ +#{1,6}(?:\s|$)/, msg: "標題的 # 必須在行首，不可縮排" },
   /* 一般連結（非圖片）目的地必須以 http:// 或 https:// 開頭；相對路徑、#錨點、其他協定一律不可用。
      自動連結 <scheme:…> 亦同；<t:…>、<a:…> 等單字母前綴與 <id:…> 為 Discord 語法，不視為協定 */
   { id: "link-scheme", re: /(?<!!)\[(?:[^\[\]\\]|\\.|\[[^\[\]]*\])*\]\(\s*(?:\)|<?(?!https?:\/\/)[^)\s>])|<(?!https?:\/\/|id:)[a-zA-Z][a-zA-Z0-9+.-]+:[^>\s]*>/i, msg: "連結僅支援 http(s)://；相對路徑、錨點與其他協定（含 <mailto:…> 等自動連結）改為純文字或行內程式碼" },
@@ -113,7 +113,7 @@ function lint(source) {
     const line = maskInlineCode(raw);
     masked.push(line);
     for (const c of LINE_CHECKS) {
-      if (c.re.test(line)) findings.push({ line: i + 1, id: c.id, msg: c.msg, text: raw.trim() });
+      if (c.re.test(c.raw ? raw : line)) findings.push({ line: i + 1, id: c.id, msg: c.msg, text: raw.trim() });
     }
     prev = raw;
   });

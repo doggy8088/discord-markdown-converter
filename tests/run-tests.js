@@ -176,6 +176,11 @@ check("check.js 引用內圍欄的內容不檢查", runCheck("> ```js\n> ![x](ht
 check("check.js 巢狀括號的 https 連結不誤報", runCheck("[a [b]](https://x)").code, 0);
 check("check.js 偶數反斜線後的反引號仍是行內程式碼", runCheck("\\\\`![x](https://x)`").code, 0);
 check("check.js 圍欄內跨行 HTML 不誤報", runCheck("```\n<img\nsrc=\"https://x\">\n```").code, 0);
+check("check.js 標記緊接文字時不誤報", runCheck("+1\n1)abc\n  #tag").code, 0);
+check("check.js 行內程式碼不會變成標記前後的空白",
+  runCheck("+`x`\n1)`x`\n`x`#\n`x`+").code, 0);
+check("check.js 程式碼內的空白清單與標題不誤報",
+  runCheck("`+`\n`1)`\n```\n+\n1)\n  #\n```").code, 0);
 const dirty = [
   ["image", "![img](https://x/y.png)"],
   ["image", "![alt][logo]"],
@@ -198,7 +203,12 @@ const dirty = [
   ["link-scheme", "[x]()"],
   ["link-scheme", "[x]( )"],
   ["plus-list", "+ item"],
+  ["plus-list", "+"],
+  ["plus-list", "> +  "],
+  ["plus-list", "+ `item`"],
   ["paren-ordered", "1) item"],
+  ["paren-ordered", "1)"],
+  ["paren-ordered", "> 12)\t"],
   ["html", "<!-- hidden note"],
   ["link-scheme", "[a [b]](ftp://example.com)"],
   ["link-scheme", "[a \\] b](ftp://example.com)"],
@@ -207,6 +217,8 @@ const dirty = [
   ["html", "<!-- hidden note -->"],
   ["html", "<!--\nmulti\n-->"],
   ["indented-heading", "  # heading"],
+  ["indented-heading", "  #"],
+  ["indented-heading", "   ###"],
   ["quoted-table", "> | A | B |\n> |---|---|\n> | 1 | 2 |"],
   ["image", "```foo```\n![x](https://x)"],
   ["task-list", "\uFEFF- [ ] todo"],
